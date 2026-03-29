@@ -1,0 +1,206 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>FEYRIX PREMIUM SHOP</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css">
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@300;400;600;800&display=swap');
+        
+        :root { --bdt-rate: 115; }
+        body { font-family: 'Plus Jakarta Sans', sans-serif; background: #070708; color: #ffffff; }
+        
+        .premium-glass { 
+            background: rgba(255, 255, 255, 0.03); 
+            backdrop-filter: blur(20px); 
+            border: 1px solid rgba(255, 255, 255, 0.08); 
+            box-shadow: 0 8px 32px 0 rgba(0, 0, 0, 0.8);
+        }
+
+        .gold-gradient {
+            background: linear-gradient(135deg, #fceabb 0%, #f8b500 50%, #fceabb 100%);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+        }
+
+        .buy-btn {
+            background: linear-gradient(90deg, #25D366 0%, #128C7E 100%);
+            transition: all 0.3s ease;
+        }
+
+        .buy-btn:hover { transform: translateY(-3px); box-shadow: 0 10px 20px rgba(37, 211, 102, 0.3); }
+        
+        input, textarea { background: rgba(255,255,255,0.05) !important; border: 1px solid rgba(255,255,255,0.1) !important; color: white !important; }
+    </style>
+</head>
+<body class="min-h-screen">
+
+    <nav class="sticky top-0 z-50 premium-glass px-8 py-5 flex justify-between items-center mb-10">
+        <h1 class="text-2xl font-extrabold tracking-widest gold-gradient">FEYRIX SHOP</h1>
+        <button onclick="openAdmin()" class="group flex items-center gap-2 bg-white/5 hover:bg-white/10 px-5 py-2 rounded-full transition border border-white/10">
+            <i class="fas fa-sliders-h text-sm group-hover:rotate-90 transition-transform duration-500"></i>
+            <span class="text-xs font-bold uppercase tracking-tighter">Admin Panel</span>
+        </button>
+    </nav>
+
+    <div class="max-w-7xl mx-auto px-6 mb-20">
+        <div id="productGrid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-8">
+            </div>
+    </div>
+
+    <div id="adminModal" class="fixed inset-0 bg-black/95 hidden z-[100] overflow-y-auto p-6 animate-fade-in">
+        <div class="max-w-5xl mx-auto">
+            <div class="flex justify-between items-center mb-12">
+                <h2 class="text-4xl font-light">Shop <span class="font-bold">Settings</span></h2>
+                <button onclick="closeAdmin()" class="text-5xl font-thin hover:text-red-500">&times;</button>
+            </div>
+
+            <div id="loginArea" class="max-w-md mx-auto text-center py-20">
+                <div class="mb-6 inline-block p-6 rounded-full bg-white/5">
+                    <i class="fas fa-fingerprint text-5xl text-yellow-500"></i>
+                </div>
+                <h3 class="text-2xl mb-6 font-semibold">Authorized Personnel Only</h3>
+                <input type="password" id="adminPass" placeholder="Enter Security Code" class="w-full p-4 rounded-2xl mb-4 text-center text-xl tracking-[1em] outline-none focus:border-yellow-500">
+                <button onclick="checkPassword()" class="w-full bg-white text-black py-4 rounded-2xl font-black uppercase tracking-widest hover:bg-yellow-500 transition">Verify Identity</button>
+            </div>
+
+            <div id="managementArea" class="hidden grid grid-cols-1 lg:grid-cols-3 gap-10">
+                <div class="lg:col-span-1 premium-glass p-8 rounded-[2rem]">
+                    <h3 class="text-xl font-bold mb-8 italic border-b border-white/10 pb-4">Add New Product</h3>
+                    <div class="space-y-5">
+                        <div class="relative group">
+                            <input type="file" id="fileInput" accept="image/*" class="absolute inset-0 opacity-0 cursor-pointer z-10">
+                            <div class="border-2 border-dashed border-white/20 p-8 rounded-3xl text-center group-hover:border-yellow-500 transition">
+                                <i class="fas fa-camera text-3xl mb-2"></i>
+                                <p id="fileName" class="text-xs text-slate-400">Attach Product Photo</p>
+                            </div>
+                        </div>
+                        <input type="text" id="prodTitle" placeholder="Product Name" class="w-full p-4 rounded-xl outline-none">
+                        <input type="number" id="prodPrice" placeholder="Price in USD ($)" class="w-full p-4 rounded-xl outline-none">
+                        <textarea id="prodDesc" placeholder="Brief Description..." class="w-full p-4 rounded-xl outline-none h-32"></textarea>
+                        <button onclick="handleUpload()" class="w-full bg-yellow-500 text-black py-4 rounded-xl font-bold uppercase">Publish to Store</button>
+                    </div>
+                </div>
+
+                <div class="lg:col-span-2 premium-glass p-8 rounded-[2rem]">
+                    <h3 class="text-xl font-bold mb-8 italic border-b border-white/10 pb-4">Live Inventory</h3>
+                    <div id="adminProductList" class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                        </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        const BDT_RATE = 115;
+        let products = JSON.parse(localStorage.getItem('feyrix_premium_store')) || [];
+        let currentImageBase64 = "";
+
+        // File reader
+        document.getElementById('fileInput').addEventListener('change', function(e) {
+            const file = e.target.files[0];
+            if (file) {
+                document.getElementById('fileName').innerText = file.name;
+                const reader = new FileReader();
+                reader.onload = (event) => { currentImageBase64 = event.target.result; };
+                reader.readAsDataURL(file);
+            }
+        });
+
+        function renderAll() {
+            localStorage.setItem('feyrix_premium_store', JSON.stringify(products));
+
+            // Shop Grid
+            const grid = document.getElementById('productGrid');
+            grid.innerHTML = products.map((p, i) => `
+                <div class="premium-glass rounded-[2.5rem] overflow-hidden group hover:border-yellow-500/50 transition-all duration-500">
+                    <div class="h-72 overflow-hidden relative">
+                        <img src="${p.img}" class="w-full h-full object-cover group-hover:scale-110 transition duration-700">
+                        <div class="absolute top-4 right-4 bg-black/60 backdrop-blur-md px-4 py-1 rounded-full text-[10px] font-bold tracking-widest uppercase">Premium Quality</div>
+                    </div>
+                    <div class="p-8">
+                        <h4 class="text-xl font-bold mb-1 truncate">${p.title}</h4>
+                        <div class="flex items-baseline gap-2 mb-4">
+                            <span class="text-2xl font-black text-yellow-500">$${p.price}</span>
+                            <span class="text-xs text-slate-400 font-medium">≈ ৳${(p.price * BDT_RATE).toLocaleString()} BDT</span>
+                        </div>
+                        <p class="text-slate-500 text-sm mb-8 line-clamp-2 font-light leading-relaxed">${p.desc}</p>
+                        <button onclick="buyViaWhatsApp(${i})" class="buy-btn w-full text-white py-4 rounded-2xl font-bold flex items-center justify-center gap-3">
+                            <i class="fab fa-whatsapp text-xl"></i> BUY ON WHATSAPP
+                        </button>
+                    </div>
+                </div>
+            `).join('');
+
+            // Admin List
+            const adminList = document.getElementById('adminProductList');
+            adminList.innerHTML = products.map((p, i) => `
+                <div class="bg-white/5 p-4 rounded-3xl flex justify-between items-center border border-white/5">
+                    <div class="flex items-center gap-4">
+                        <img src="${p.img}" class="w-14 h-14 rounded-2xl object-cover">
+                        <div>
+                            <p class="font-bold text-sm">${p.title}</p>
+                            <p class="text-xs text-yellow-500">$${p.price} / ৳${(p.price * BDT_RATE).toLocaleString()}</p>
+                        </div>
+                    </div>
+                    <button onclick="deleteProduct(${i})" class="w-10 h-10 rounded-full bg-red-500/10 text-red-500 hover:bg-red-500 hover:text-white transition flex items-center justify-center">
+                        <i class="fas fa-trash-alt text-sm"></i>
+                    </button>
+                </div>
+            `).join('');
+        }
+
+        function checkPassword() {
+            if(document.getElementById('adminPass').value === 'asib') {
+                document.getElementById('loginArea').classList.add('hidden');
+                document.getElementById('managementArea').classList.remove('hidden');
+            } else { alert("Incorrect Security Key"); }
+        }
+
+        function handleUpload() {
+            const title = document.getElementById('prodTitle').value;
+            const price = document.getElementById('prodPrice').value;
+            const desc = document.getElementById('prodDesc').value;
+
+            if (currentImageBase64 && title && price) {
+                products.push({ title, price, desc, img: currentImageBase64 });
+                renderAll();
+                document.getElementById('prodTitle').value = '';
+                document.getElementById('prodPrice').value = '';
+                document.getElementById('prodDesc').value = '';
+                document.getElementById('fileName').innerText = "Attach Product Photo";
+                currentImageBase64 = "";
+            } else { alert("Please complete all fields."); }
+        }
+
+        function deleteProduct(index) {
+            if(confirm("Permanently remove this item?")) {
+                products.splice(index, 1);
+                renderAll();
+            }
+        }
+
+        function buyViaWhatsApp(index) {
+            const p = products[index];
+            const bdtPrice = (p.price * BDT_RATE).toLocaleString();
+            const phoneNumber = "01701260364";
+            const message = `Hello FEYRIX SHOP!\n\nI want to buy this product:\n━━━━━━━━━━━━━━━━\nProduct: ${p.title}\nPrice: $${p.price} (Approx ৳${bdtPrice} BDT)\n━━━━━━━━━━━━━━━━\nPlease guide me on how to pay.`;
+            
+            const whatsappUrl = `https://wa.me/${phoneNumber}?text=${encodeURIComponent(message)}`;
+            window.open(whatsappUrl, '_blank');
+        }
+
+        function openAdmin() { document.getElementById('adminModal').classList.remove('hidden'); }
+        function closeAdmin() { 
+            document.getElementById('adminModal').classList.add('hidden');
+            document.getElementById('loginArea').classList.remove('hidden');
+            document.getElementById('managementArea').classList.add('hidden');
+            document.getElementById('adminPass').value = '';
+        }
+
+        renderAll();
+    </script>
+</body>
+</html>
